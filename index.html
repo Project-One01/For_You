@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Special Day</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Cormorant Garamond', 'Georgia', serif;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+            cursor: pointer;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+        }
+
+        /* Animated Background Canvas */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* Elegant gradient overlay */
+        .gradient-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(15, 12, 41, 0.4) 0%, rgba(0, 0, 0, 0.8) 100%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Notification Permission Screen */
+        .notification-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 1;
+            transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .notification-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .notification-box {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 50px 40px;
+            text-align: center;
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+            animation: elegantEntry 1.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-width: 90vw;
+        }
+
+        @keyframes elegantEntry {
+            0% {
+                opacity: 0;
+                transform: translateY(60px) scale(0.85);
+                filter: blur(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                filter: blur(0);
+            }
+        }
+
+        .notification-box h2 {
+            font-size: clamp(1.8em, 5vw, 2.8em);
+            margin-bottom: 25px;
+            background: linear-gradient(135deg, #c79081 0%, #dfa579 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 3px;
+            font-weight: 300;
+        }
+
+        .notification-box p {
+            font-size: clamp(1em, 3vw, 1.3em);
+            margin-bottom: 35px;
+            color: rgba(255, 255, 255, 0.75);
+            line-height: 1.8;
+            font-weight: 300;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 16px 45px;
+            font-size: clamp(0.95em, 2.5vw, 1.15em);
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            font-weight: 400;
+            letter-spacing: 1.5px;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-yes {
+            background: linear-gradient(135deg, #c79081 0%, #dfa579 100%);
+            color: white;
+            box-shadow: 0 10px 40px rgba(199, 144, 129, 0.3);
+        }
+
+        .btn-yes:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 50px rgba(199, 144, 129, 0.5);
+        }
+
+        .btn-no {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-no:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Scrolling Notification */
+        .scrolling-notification {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f0c29 0%, #1a1535 50%, #0a0812 100%);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            opacity: 0;
+            padding: 30px;
+        }
+
+        .scrolling-notification.active {
+            display: flex;
+            animation: screenFadeIn 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes screenFadeIn {
+            to { opacity: 1; }
+        }
+
+        .scroll-text {
+            font-size: clamp(1.2em, 4vw, 2.2em);
+            text-align: center;
+            line-height: 1.9;
+            animation: luxurySlide 16s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0;
+            font-weight: 300;
+            letter-spacing: 0.5px;
+            max-width: 900px;
+        }
+
+        @keyframes luxurySlide {
+            0% {
+                opacity: 0;
+                transform: translateY(120px) scale(0.95);
+            }
+            8% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            92% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-120px) scale(0.95);
+            }
+        }
+
+        /* Main Content Sections */
+        .content-section {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            padding: 40px 30px;
+        }
+
+        .content-section.active {
+            display: flex;
+            animation: sectionReveal 2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes sectionReveal {
+            0% {
+                opacity: 0;
+                transform: perspective(1000px) rotateX(10deg) translateY(50px);
+            }
+            100% {
+                opacity: 1;
+                transform: perspective(1000px) rotateX(0) translateY(0);
+            }
+        }
+
+        .content-box {
+            max-width: 850px;
+            text-align: center;
+            position: relative;
+            z-index: 20;
+        }
+
+        .content-box h1 {
+            font-size: clamp(2.5em, 8vw, 5em);
+            margin-bottom: 50px;
+            background: linear-gradient(135deg, #ffd89b 0%, #c79081 50%, #dfa579 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: titleShimmer 4s ease-in-out infinite;
+            letter-spacing: 4px;
+            font-weight: 300;
+            line-height: 1.2;
+        }
+
+        @keyframes titleShimmer {
+            0%, 100% {
+                filter: brightness(1) contrast(1);
+                transform: scale(1);
+            }
+            50% {
+                filter: brightness(1.3) contrast(1.1);
+                transform: scale(1.02);
+            }
+        }
+
+        .content-box p {
+            font-size: clamp(1.1em, 3.5vw, 1.65em);
+            line-height: 2.1;
+            color: rgba(255, 255, 255, 0.85);
+            margin-bottom: 35px;
+            animation: textFadeIn 2s ease both;
+            font-weight: 300;
+            letter-spacing: 0.3px;
+        }
+
+        .content-box p:nth-child(2) { animation-delay: 0.3s; }
+        .content-box p:nth-child(3) { animation-delay: 0.6s; }
+        .content-box p:nth-child(4) { animation-delay: 0.9s; }
+        .content-box p:nth-child(5) { animation-delay: 1.2s; }
+        .content-box p:nth-child(6) { animation-delay: 1.5s; }
+
+        @keyframes textFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(25px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .content-box p strong {
+            background: linear-gradient(135deg, #ffd89b 0%, #dfa579 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 500;
+        }
+
+        /* Elegant floating elements */
+        .floating-element {
+            position: fixed;
+            border-radius: 50%;
+            opacity: 0.15;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .float-1 {
+            width: 500px;
+            height: 500px;
+            top: -150px;
+            left: -150px;
+            background: radial-gradient(circle, rgba(199, 144, 129, 0.4) 0%, transparent 70%);
+            animation: gentleFloat 25s infinite ease-in-out;
+        }
+
+        .float-2 {
+            width: 400px;
+            height: 400px;
+            bottom: -100px;
+            right: -100px;
+            background: radial-gradient(circle, rgba(223, 165, 121, 0.4) 0%, transparent 70%);
+            animation: gentleFloat 30s infinite ease-in-out reverse;
+        }
+
+        .float-3 {
+            width: 350px;
+            height: 350px;
+            top: 40%;
+            left: 50%;
+            background: radial-gradient(circle, rgba(255, 216, 155, 0.3) 0%, transparent 70%);
+            animation: gentleFloat 20s infinite ease-in-out;
+            animation-delay: -5s;
+        }
+
+        @keyframes gentleFloat {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(50px, -30px) scale(1.05);
+            }
+            66% {
+                transform: translate(-30px, 40px) scale(0.95);
+            }
+        }
+
+        /* Elegant particles */
+        .particle {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        /* Click indicator */
+        .tap-indicator {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.4);
+            font-size: clamp(0.85em, 2.5vw, 1em);
+            z-index: 100;
+            animation: pulseGlow 2s infinite ease-in-out;
+            letter-spacing: 1px;
+            font-weight: 300;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                opacity: 0.4;
+                transform: translateX(-50%) translateY(0);
+            }
+            50% {
+                opacity: 0.8;
+                transform: translateX(-50%) translateY(-5px);
+            }
+        }
+
+        .tap-indicator.hidden {
+            display: none;
+        }
+
+        /* Music control (hidden but functional) */
+        audio {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Canvas -->
+    <canvas id="bgCanvas"></canvas>
+    <div class="gradient-overlay"></div>
+
+    <!-- Floating Elements -->
+    <div class="floating-element float-1"></div>
+    <div class="floating-element float-2"></div>
+    <div class="floating-element float-3"></div>
+
+    <!-- Audio -->
+    <audio id="bgMusic" loop>
+        <source src="ulang.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Notification Permission Screen -->
+    <div class="notification-screen" id="notifScreen">
+        <div class="notification-box">
+            <h2>Apakah Kamu Siap?</h2>
+            <p>Apakah kamu siap menerima semua yang telah disiapkan<br>untuk hari istimewamu ini?</p>
+            <div class="btn-group">
+                <button class="btn btn-yes" onclick="acceptNotification()">Siap</button>
+                <button class="btn btn-no" onclick="declineNotification()">Tidak</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scrolling Notification -->
+    <div class="scrolling-notification" id="scrollNotif">
+        <div class="scroll-text" id="scrollText"></div>
+    </div>
+
+    <!-- Content Sections -->
+    <div class="content-section" id="section1">
+        <div class="content-box">
+            <h1>Selamat Ulang Tahun</h1>
+            <p>Hari ini bukan sekadar bertambahnya angka, tapi bukti nyata betapa hebatnya kamu telah melangkah sejauh ini.</p>
+            <p>Terima kasih sudah menjadi sosok yang luar biasa, tetap kuat meski badai datang, dan tetap tersenyum meski dunia sedang tidak baik-baik saja.</p>
+            <p>Kehadiranmu adalah kado terindah bagi orang-orang di sekitarmu.</p>
+        </div>
+        <div class="tap-indicator">Ketuk untuk melanjutkan</div>
+    </div>
+
+    <div class="content-section" id="section2">
+        <div class="content-box">
+            <h1>Teruslah Bersinar</h1>
+            <p>Ingatlah bahwa usia hanyalah angka, tapi pengalaman adalah guru yang berharga.</p>
+            <p>Jangan pernah takut untuk bermimpi lebih tinggi atau mencoba hal baru.</p>
+            <p>Setiap langkah kecil yang kamu ambil hari ini adalah fondasi untuk kesuksesanmu di masa depan.</p>
+            <p>Teruslah bersinar, teruslah berkarya, dan jangan biarkan siapapun memadamkan semangatmu.</p>
+            <p><strong>Kamu lebih hebat dari yang kamu bayangkan!</strong></p>
+        </div>
+        <div class="tap-indicator">Ketuk untuk melanjutkan</div>
+    </div>
+
+    <div class="content-section" id="section3">
+        <div class="content-box">
+            <h1>Untukmu</h1>
+            <p>Di hari yang spesial ini, aku mengetuk pintu langit untukmu.</p>
+            <p>Semoga Tuhan selalu melimpahkan kesehatan, kebahagiaan yang tak terputus, dan keberkahan dalam setiap tarikan napasmu.</p>
+            <p>Semoga setiap urusanmu dimudahkan, setiap impianmu didekatkan, dan hatimu selalu dipenuhi dengan rasa syukur serta kedamaian.</p>
+            <p>Semoga tahun ini menjadi tahun terbaik yang penuh dengan kejutan manis.</p>
+        </div>
+        <div class="tap-indicator">Ketuk untuk melanjutkan</div>
+    </div>
+
+    <div class="content-section" id="section4">
+        <div class="content-box">
+            <h1>Selamat Menikmati Harimu</h1>
+            <p>Sekali lagi, selamat ulang tahun.</p>
+            <p>Nikmati hari ini dengan tawa dan cinta karena kamu sangat layak mendapatkannya.</p>
+            <p>Aku di sini selalu mendukungmu dan bangga padamu.</p>
+            <p style="font-size: clamp(1.4em, 5vw, 2.2em); margin-top: 50px;"><strong>Enjoy your day to the fullest!</strong></p>
+        </div>
+        <div class="tap-indicator hidden">Ketuk untuk melanjutkan</div>
+    </div>
+
+    <script>
+        let currentSection = 0;
+        const scrollingText = "Loading happiness... 10%... 50%... 100%! Special notification for a special person. Detik berganti, menit berlalu, dan hari yang dinanti akhirnya tiba. Izinkan layar ini menyampaikan pesan singkat namun penuh makna. Hari ini adalah harimu, momen di mana dunia merayakan kehadiranmu.";
+        const music = document.getElementById('bgMusic');
+
+        // Canvas animation
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = Math.random() * 0.5 - 0.25;
+                this.speedY = Math.random() * 0.5 - 0.25;
+                this.opacity = Math.random() * 0.5 + 0.2;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.x > canvas.width || this.x < 0 || this.y > canvas.height || this.y < 0) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const particleCount = Math.min(Math.floor((canvas.width * canvas.height) / 15000), 80);
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+
+            requestAnimationFrame(animateCanvas);
+        }
+
+        resizeCanvas();
+        initParticles();
+        animateCanvas();
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initParticles();
+        });
+
+        function declineNotification() {
+            alert('Tidak apa-apa, ambil waktumu. Ketika kamu siap, kembali lagi ya! 😊');
+        }
+
+        function acceptNotification() {
+            // Request notification permission
+            if ('Notification' in window) {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        new Notification('Hari Istimewamu! 🎉', {
+                            body: 'Selamat ulang tahun! Bersiaplah untuk kejutan spesial...',
+                            icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="75" font-size="75">🎂</text></svg>'
+                        });
+                    }
+                });
+            }
+
+            // Play music
+            music.play().catch(e => console.log('Music autoplay prevented:', e));
+
+            // Hide notification screen
+            document.getElementById('notifScreen').classList.add('hidden');
+
+            // Show scrolling notification
+            setTimeout(() => {
+                const scrollNotif = document.getElementById('scrollNotif');
+                const scrollTextEl = document.getElementById('scrollText');
+                scrollTextEl.textContent = scrollingText;
+                scrollNotif.classList.add('active');
+
+                // After scrolling animation, show first section
+                setTimeout(() => {
+                    scrollNotif.style.display = 'none';
+                    showSection(1);
+                }, 16000);
+            }, 1200);
+        }
+
+        function showSection(sectionNum) {
+            currentSection = sectionNum;
+            
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            
+            // Show current section
+            const section = document.getElementById('section' + sectionNum);
+            if (section) {
+                section.classList.add('active');
+            }
+        }
+
+        function nextSection() {
+            if (currentSection < 4) {
+                showSection(currentSection + 1);
+            }
+        }
+
+        // Add click/touch event listeners to all sections
+        document.addEventListener('DOMContentLoaded', function() {
+            const sections = document.querySelectorAll('.content-section');
+            
+            sections.forEach(section => {
+                // Handle both click and touch events
+                section.addEventListener('click', nextSection);
+                section.addEventListener('touchend', function(e) {
+                    e.preventDefault();
+                    nextSection();
+                });
+            });
+        });
+
+        // Also add to body as backup
+        document.body.addEventListener('click', function(e) {
+            if (currentSection > 0 && currentSection < 5) {
+                nextSection();
+            }
+        });
+
+        document.body.addEventListener('touchend', function(e) {
+            if (currentSection > 0 && currentSection < 5) {
+                e.preventDefault();
+                nextSection();
+            }
+        });
+
+        // Enable music on any user interaction (for mobile browsers)
+        document.addEventListener('touchstart', function() {
+            if (music.paused && currentSection > 0) {
+                music.play().catch(e => console.log('Music play failed:', e));
+            }
+        }, { once: true });
+    </script>
+</body>
+</html>
